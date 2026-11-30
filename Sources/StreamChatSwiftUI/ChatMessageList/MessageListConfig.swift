@@ -190,6 +190,8 @@ public final class MessageDisplayOptions {
     public let showIncomingMessageAvatar: Bool
     public let showOutgoingMessageAvatar: Bool
     public let showAvatarsInGroups: Bool
+    /// Fork addition — per-channel rule to show or hide the avatars, checked after the other avatar options.
+    public let showAvatarsInChannel: (ChatChannel) -> Bool
     public let showMessageDate: Bool
     public let showAuthorName: Bool
     public let animateChanges: Bool
@@ -212,6 +214,7 @@ public final class MessageDisplayOptions {
         showIncomingMessageAvatar: Bool = true,
         showOutgoingMessageAvatar: Bool = false,
         showAvatarsInGroups: Bool = true,
+        showAvatarsInChannel: @escaping (ChatChannel) -> Bool = { _ in true },
         showMessageDate: Bool = true,
         showAuthorName: Bool = true,
         animateChanges: Bool = true,
@@ -234,6 +237,7 @@ public final class MessageDisplayOptions {
         self.showIncomingMessageAvatar = showIncomingMessageAvatar
         self.showOutgoingMessageAvatar = showOutgoingMessageAvatar
         self.showAvatarsInGroups = showAvatarsInGroups
+        self.showAvatarsInChannel = showAvatarsInChannel
         self.showAuthorName = showAuthorName
         self.showMessageDate = showMessageDate
         self.animateChanges = animateChanges
@@ -255,6 +259,9 @@ public final class MessageDisplayOptions {
 
     public func showAvatars(for channel: ChatChannel, incoming: Bool) -> Bool {
         if !channel.isDirectMessageChannel && !showAvatarsInGroups {
+            return false
+        }
+        if !showAvatarsInChannel(channel) {
             return false
         }
         return incoming ? showIncomingMessageAvatar : showOutgoingMessageAvatar
