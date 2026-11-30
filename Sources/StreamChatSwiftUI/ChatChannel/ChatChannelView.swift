@@ -196,6 +196,15 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                     composerPlacement: composerPlacement,
                     composer: {
                         composerView
+                            // - Note: Fork change — the floating slot reports its own height, so any composer
+                            //   a factory returns (e.g. a custom locked view instead of `MessageComposerView`)
+                            //   reserves its real height, including its own bottom gap (`minBottomInset`).
+                            .background(
+                                GeometryReader {
+                                    Color.clear
+                                        .preference(key: FloatingComposerHeightPreferenceKey.self, value: $0.size.height)
+                                }
+                            )
                             .padding(.bottom, floatingComposerBottomPadding)
                             .opacity(viewModel.reactionsShown ? 0 : 1)
                             .accessibilityHidden(viewModel.reactionsShown)

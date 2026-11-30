@@ -351,7 +351,7 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
             }
             viewModel.pickerTypeState = .expanded(.none)
         }
-        .preference(key: FloatingComposerHeightPreferenceKey.self, value: composerHeight)
+        // - Note: Fork change — the floating composer height is measured by `ChatChannelView`'s floating slot, not reported from here.
         .accessibilityElement(children: .contain)
         // Keep the interactive composer off the very bottom on devices with no safe area.
         .padding(.bottom, minBottomInset)

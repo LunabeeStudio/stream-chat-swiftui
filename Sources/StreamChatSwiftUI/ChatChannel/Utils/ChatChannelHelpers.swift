@@ -45,8 +45,14 @@ struct HeightPreferenceKey: PreferenceKey {
 struct FloatingComposerHeightPreferenceKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
 
+    /// - Note: Fork change — ignore the default `0`. The floating slot reports from a `.background`, and the
+    ///   composer it wraps (which reports nothing) is merged after it with the default value, which used to
+    ///   overwrite the measured height so `ChatChannelView` never received it.
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
+        let next = nextValue()
+        if next > 0 {
+            value = next
+        }
     }
 }
 

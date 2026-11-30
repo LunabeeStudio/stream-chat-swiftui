@@ -123,6 +123,8 @@ Lets custom attachments render in **two independent slots** (before/after the re
     - `ChatChannelView` reserves only the raw bottom safe area (`bottomPadding`). The docked branch adds no padding; the floating path uses `bottomPadding` for both `floatingComposerBottomPadding` and the `floatingComposerHeight` reserve. (Earlier fork revisions had a `composerBottomInset = max(bottomPadding, 8)` helper applied at the slot for **both** composer states — removed, since it forced the gap on every composer.)
     - `ChatComposer/MessageComposerView.swift` adds its own `minBottomInset` (`keyboardShown || bottomSafeArea == 0 ? 8 : 0`) as the outermost `.padding(.bottom, …)`. So the interactive composer keeps an 8pt gap above the keyboard and on SE, while a flush composer (e.g. the app's locked-chat composer returned from `makeMessageComposerViewType`) simply omits it and sits flush.
     - On a home-indicator device with the keyboard **down** this is a no-op (safe area handles it). The keyboard-up gap is not a v4 regression per se, but v5's floating-composer path dropped it (both `floatingComposerBottomPadding` and `minBottomInset` collapsed to 0 while the keyboard was shown) — this restores it.
+  - The space the message list reserves for the floating composer (`floatingComposerHeight`) is measured by the
+    channel's floating slot, not by `MessageComposerView` — see §12.
 
 ## 6. Reactions overlay
 
@@ -142,7 +144,8 @@ The previous fork look (clear border, fixed radius 12) is documented in an inlin
 
 ## 8. Misc
 
-- `MessageListView.swift`: doc note about an old scrollTo-anchor experiment (behaviour = upstream).
+- `MessageListView.swift`: doc note about an old scrollTo-anchor experiment (behaviour = upstream). The spacing
+  under the newest item is changed — see §12.
 - `LinkAttachmentView.swift`: **no functional fork change** — full upstream v5; only inline
   `- Note:` comments recording the previous image-only fork design.
 
@@ -190,6 +193,36 @@ markdown messages.
 - ⚠️ On each StreamChat bump, check upstream commits to `Sources/StreamChat/Utils/MarkdownParser.swift` since 5.18.0
   and port them into the copy. Drop the copy if upstream fixes the crash.
 
+## 12. Message list ↔ composer spacing
+
+Removes extra space between the newest item of the message list (last message or inline typing indicator) and the
+composer, and makes the floating composer reserve its real height.
+
+- `ChatMessageList/MessageListView.swift` — **no phantom space under the newest item** (commit `c670c37b`). The scroll
+  content is a `VStack` holding an offset-reading `GeometryReader`, then the messages. The list is flipped, so the
+  reader sits **below** the newest item. Upstream zeroes the reader height and the stack spacing only when
+  `shouldMessagesStartAtTheTop` is on; in the default mode the reader's 10pt ideal height plus the default ~8pt
+  `VStack` spacing added ~18pt above the composer (docked and floating). The fork uses `VStack(spacing: 0)` and
+  `.frame(height: 0)` in every mode. The reader's `minY` (the scroll offset) is unchanged.
+- `ChatChannel/ChatChannelView.swift` — **the floating slot measures the composer**. The `composerView` inside
+  `FloatingComposerContainer` gets a `.background(GeometryReader)` that sets `FloatingComposerHeightPreferenceKey`
+  to its height. Upstream reports that height from inside `MessageComposerView`, which had two problems:
+  - A composer returned from `makeMessageComposerViewType` that is not `MessageComposerView` (the app's locked-chat
+    view) reported nothing, so the list kept the default reserve (`inputViewMinHeight + 60`) or the last height of
+    the previous composer, and the composer covered the last message (seen on iPhone SE).
+  - The measured height excluded `MessageComposerView`'s outer `minBottomInset` (§5), so with the keyboard shown or
+    on SE the composer sat 8pt higher than the reserve and touched the last message.
+- `ChatComposer/MessageComposerView.swift`: its `.preference(key: FloatingComposerHeightPreferenceKey.self, …)` is
+  removed. The internal `composerHeight` is still measured and still positions the suggestions and the snack bar.
+- `ChatChannel/Utils/ChatChannelHelpers.swift` — `FloatingComposerHeightPreferenceKey.reduce` ignores `0`
+  (upstream: `value = nextValue()`). The wrapped composer reports nothing, so it contributes the default `0`, which
+  is merged after the slot's `.background` value and overwrote it; `ChatChannelView` then dropped it
+  (`guard value > 0`) and the reserve stayed at the default.
+- Result (glass composer, keyboard down): reserve = composer height + bottom safe area, e.g. iPhone 17 `52 + 34 = 86`,
+  iPhone SE `60 + 0` (52 + 8 `minBottomInset`); the locked view reserves its own height.
+- ⚠️ On each bump, check that upstream did not add a new `FloatingComposerHeightPreferenceKey` reporter (two reporters
+  would compete: the last non-zero one wins) and that the slot still wraps every composer.
+
 ## Demo & tests
 
 - `DemoAppSwiftUI/`: `CustomAttachment`, `CustomComposerAttachmentView`, `ViewFactoryExamples`,
@@ -206,8 +239,8 @@ markdown messages.
 3. **`showBubble` plumbing** — spans `MessageItemView`/`MessageContainerView`/`MessageView`/`MessageBubble`/`Styles`.
 4. **Padding/spacer** (`MessageItemView`, `MessageContainerView`), **reactions offset**.
 5. **`MarkdownParser` copy** — no merge conflict, but it silently drifts from StreamChat's version (see §11).
-6. **Composer look** (`MessageComposerView`, `RegularInputViewModifier`, placeholder string) and composer height
-   animation — small, local edits.
+6. **Composer look** (`MessageComposerView`, `RegularInputViewModifier`, placeholder string), composer height
+   animation and list ↔ composer spacing (§12: `MessageListView`, floating slot measurement) — small, local edits.
 7. Platform availability (iOS 16 minimum, many small edits across ~25 files — keep the fork side), composer
    alignment, misc — usually trivial.
 

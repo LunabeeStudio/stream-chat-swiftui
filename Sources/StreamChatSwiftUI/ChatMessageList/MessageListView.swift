@@ -204,7 +204,8 @@ public struct MessageListView<Factory: ViewFactory>: View, KeyboardReadable {
                     // the ScrollView's children has a default ~8pt spacing that
                     // would otherwise create a phantom scrollable range when the
                     // content exactly fits the viewport (top-aligned mode).
-                    VStack(spacing: messageListConfig.shouldMessagesStartAtTheTop ? 0 : nil) {
+                    // - Note: Fork change — `0` in every mode, prevents adding ~18pt between it and the composer.
+                    VStack(spacing: 0) {
                         GeometryReader { proxy in
                             let frame = proxy.frame(in: .named(scrollAreaId))
                             let offset = frame.minY
@@ -213,9 +214,11 @@ public struct MessageListView<Factory: ViewFactory>: View, KeyboardReadable {
                             Color.clear.preference(key: WidthPreferenceKey.self, value: width)
                         }
                         // A GeometryReader has a 10-point ideal height inside a
-                        // vertical ScrollView. Zero it while the feature is on so it
-                        // cannot add phantom overflow above the top-aligned content.
-                        .frame(height: messageListConfig.shouldMessagesStartAtTheTop ? 0 : nil)
+                        // vertical ScrollView. Zero it so it cannot add phantom
+                        // overflow above the top-aligned content.
+                        // - Note: Fork change — zeroed in every mode, not only top-aligned: in the default
+                        //   (bottom-aligned) mode its 10pt showed as extra space above the composer.
+                        .frame(height: 0)
 
                         messagesStack {
                             if shouldShowTypingIndicator {
