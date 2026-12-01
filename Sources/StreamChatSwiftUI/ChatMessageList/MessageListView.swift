@@ -27,6 +27,9 @@ public struct MessageListView<Factory: ViewFactory>: View, KeyboardReadable {
     var listId: String
     var isMessageThread: Bool
     var shouldShowTypingIndicator: Bool
+    /// - Note: Fork change — space reserved above the oldest message, so it can scroll clear of content
+    ///   overlaid on top of the list (e.g. a floating header under a transparent navigation bar).
+    var topInset: CGFloat
     var bottomInset: CGFloat
     /// Whether the channel can currently be marked as read (user is caught up).
     /// When `true` and the list is stuck to the bottom, jump-to-unread is hidden
@@ -99,6 +102,7 @@ public struct MessageListView<Factory: ViewFactory>: View, KeyboardReadable {
         listId: String,
         isMessageThread: Bool = false,
         shouldShowTypingIndicator: Bool = false,
+        topInset: CGFloat = 0,
         bottomInset: CGFloat = 0,
         scrollPosition: Binding<String?> = .constant(nil),
         loadingNextMessages: Bool = false,
@@ -122,6 +126,7 @@ public struct MessageListView<Factory: ViewFactory>: View, KeyboardReadable {
         self.onLongPress = onLongPress
         self.onJumpToMessage = onJumpToMessage
         self.shouldShowTypingIndicator = shouldShowTypingIndicator
+        self.topInset = topInset
         self.bottomInset = bottomInset
         self.loadingNextMessages = loadingNextMessages
         _scrolledId = scrolledId
@@ -326,6 +331,13 @@ public struct MessageListView<Factory: ViewFactory>: View, KeyboardReadable {
                             if messageListConfig.shouldMessagesStartAtTheTop {
                                 Color.clear
                                     .frame(height: tokens.spacingSm)
+                                    .accessibilityHidden(true)
+                            }
+
+                            // Fork change: trailing in the flipped stack, so it shows above the oldest message.
+                            if topInset > 0 {
+                                Color.clear
+                                    .frame(height: topInset)
                                     .accessibilityHidden(true)
                             }
                         }

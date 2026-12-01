@@ -23,6 +23,8 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
     
     private var factory: Factory
     let isInSplitView: Bool
+    /// - Note: Fork change — space reserved above the oldest message, for content overlaid on top of the list.
+    let topInset: CGFloat
 
     public init(
         viewFactory: Factory = DefaultViewFactory.shared,
@@ -31,7 +33,8 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         messageController: ChatMessageController? = nil,
         scrollToMessage: ChatMessage? = nil,
         composerPlacement: ComposerPlacement = .floating,
-        isInSplitView: Bool = false
+        isInSplitView: Bool = false,
+        topInset: CGFloat = 0
     ) {
         _floatingComposerHeight = State(initialValue: Self.defaultFloatingComposerHeight())
         _viewModel = StateObject(
@@ -43,6 +46,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
         )
         factory = viewFactory
         self.isInSplitView = isInSplitView
+        self.topInset = topInset
     }
 
     public var body: some View {
@@ -62,6 +66,7 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             listId: viewModel.listId,
                             isMessageThread: viewModel.isMessageThread,
                             shouldShowTypingIndicator: viewModel.shouldShowInlineTypingIndicator,
+                            topInset: topInset,
                             bottomInset: composerPlacement == .floating ? floatingComposerHeight - (keyboardShown ? bottomPadding : 0) : 0,
                             scrollPosition: $viewModel.scrollPosition,
                             loadingNextMessages: viewModel.loadingNextMessages,
@@ -93,6 +98,8 @@ public struct ChatChannelView<Factory: ViewFactory>: View, KeyboardReadable {
                             viewModel.currentDateString != nil ?
                                 VStack {
                                     factory.makeDateIndicatorView(options: DateIndicatorViewOptions(dateString: viewModel.currentDateString!))
+                                        // Fork change: keeps the floating date below the content overlaid on the list.
+                                        .padding(.top, topInset)
                                     Spacer()
                                 }
                                 : nil
