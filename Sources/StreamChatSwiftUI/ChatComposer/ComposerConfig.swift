@@ -27,6 +27,11 @@ public final class ComposerConfig {
     /// The default value is 100 MB.
     public var maxAttachmentSize: Int64
 
+    /// The vertical alignment of the view returned by `makeComposerInputTrailingView` against the text input.
+    /// The default `.bottom` keeps it next to the last line, padded at the bottom. With `.center`, it is centered on the
+    /// text input whatever its number of lines, without bottom padding.
+    public var inputTrailingViewAlignment: VerticalAlignment
+
     public init(
         isVoiceRecordingEnabled: Bool = true,
         isVoiceRecordingAutoSendEnabled: Bool = false,
@@ -38,7 +43,8 @@ public final class ComposerConfig {
         maxGalleryAssetsCount: Int? = nil,
         adjustMessageOnSend: @escaping (String) -> (String) = { $0 },
         adjustMessageOnRead: @escaping (String) -> (String) = { $0 },
-        maxAttachmentSize: Int64 = 100 * 1024 * 1024
+        maxAttachmentSize: Int64 = 100 * 1024 * 1024,
+        inputTrailingViewAlignment: VerticalAlignment = .bottom
     ) {
         self.inputViewMinHeight = inputViewMinHeight
         self.inputViewMaxHeight = inputViewMaxHeight
@@ -51,6 +57,7 @@ public final class ComposerConfig {
         self.isVoiceRecordingEnabled = isVoiceRecordingEnabled
         self.isVoiceRecordingAutoSendEnabled = isVoiceRecordingAutoSendEnabled
         self.maxAttachmentSize = maxAttachmentSize
+        self.inputTrailingViewAlignment = inputTrailingViewAlignment
     }
 }
 

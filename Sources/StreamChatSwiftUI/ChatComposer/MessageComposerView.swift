@@ -565,7 +565,7 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
     }
 
     private var inputView: some View {
-        HStack(alignment: .bottom) {
+        HStack(alignment: inputTrailingViewAlignment) {
             VStack(spacing: 0) {
                 HStack(alignment: .bottom, spacing: tokens.spacingXxs) {
                     if let command,
@@ -622,8 +622,12 @@ public struct ComposerInputView<Factory: ViewFactory>: View, KeyboardReadable {
                 )
             )
             .padding(.trailing, tokens.spacingXs)
-            .padding(.bottom, tokens.spacingXs)
+            .padding(.bottom, inputTrailingViewAlignment == .bottom ? tokens.spacingXs : 0)
         }
+    }
+
+    private var inputTrailingViewAlignment: VerticalAlignment {
+        utils.composerConfig.inputTrailingViewAlignment
     }
 
     private var referenceMessageView: some View {

@@ -223,6 +223,22 @@ composer, and makes the floating composer reserve its real height.
 - ⚠️ On each bump, check that upstream did not add a new `FloatingComposerHeightPreferenceKey` reporter (two reporters
   would compete: the last non-zero one wins) and that the slot still wraps every composer.
 
+## 13. Composer input trailing view — configurable vertical alignment
+
+Lets the view returned by `makeComposerInputTrailingView` (inside the input pill, after the text) stay vertically
+centered on the text input when it grows to several lines. Amata puts its speech-to-text button there.
+
+- `ChatComposer/ComposerConfig.swift`: new `inputTrailingViewAlignment: VerticalAlignment` property and `init`
+  parameter (last, default `.bottom`, so callers and upstream behaviour are unchanged).
+- `ChatComposer/MessageComposerView.swift` — `ComposerInputView.inputView`:
+  - The `HStack` holding the text input and the trailing view uses `utils.composerConfig.inputTrailingViewAlignment`
+    (upstream: `.bottom`).
+  - The trailing view's `.padding(.bottom, tokens.spacingXs)` is only applied with `.bottom`; with any other alignment
+    the bottom padding is `0`, so `.center` centers the view exactly.
+- With `.center`, the view is centered on the whole left column: the text input **and** the "send in channel" toggle
+  when `sendInChannelShown` (threads).
+- The app sets `ComposerConfig(..., inputTrailingViewAlignment: .center)`.
+
 ## Demo & tests
 
 - `DemoAppSwiftUI/`: `CustomAttachment`, `CustomComposerAttachmentView`, `ViewFactoryExamples`,
@@ -240,7 +256,8 @@ composer, and makes the floating composer reserve its real height.
 4. **Padding/spacer** (`MessageItemView`, `MessageContainerView`), **reactions offset**.
 5. **`MarkdownParser` copy** — no merge conflict, but it silently drifts from StreamChat's version (see §11).
 6. **Composer look** (`MessageComposerView`, `RegularInputViewModifier`, placeholder string), composer height
-   animation and list ↔ composer spacing (§12: `MessageListView`, floating slot measurement) — small, local edits.
+   animation, list ↔ composer spacing (§12: `MessageListView`, floating slot measurement) and input trailing view
+   alignment (§13: `ComposerConfig`, `ComposerInputView.inputView`) — small, local edits.
 7. Platform availability (iOS 16 minimum, many small edits across ~25 files — keep the fork side), composer
    alignment, misc — usually trivial.
 
