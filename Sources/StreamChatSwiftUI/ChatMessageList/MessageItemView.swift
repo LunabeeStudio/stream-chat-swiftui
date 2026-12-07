@@ -158,7 +158,9 @@ public struct MessageItemView<Factory: ViewFactory>: View {
         //   opposite side. Without the spacer (`hasHorizontalSpacer == false`), subtract it here, or fixed-width
         //   content (e.g. link previews) overflows the row padding.
         if !hasHorizontalSpacer {
-            padding += messageListConfig.messagePaddings.horizontal
+            let showsLeadingAvatar = !messageViewModel.isRightAligned
+                && utils.messageListConfig.messageDisplayOptions.showAvatars(for: channel, incoming: true)
+            padding += messageListConfig.messagePaddings.leading(showsLeadingAvatar: showsLeadingAvatar)
         }
         if utils.messageListConfig.messageDisplayOptions.showAvatars(for: channel, incoming: !messageViewModel.isRightAligned) {
             padding += AvatarSize.medium + tokens.spacingXs

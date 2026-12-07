@@ -362,7 +362,9 @@ public struct ReactionsOverlayView<Factory: ViewFactory>: View {
     /// Used to align the reactions picker and actions with the message bubble.
     private var messageBubbleLeadingX: CGFloat {
         if showAvatars {
-            return messageHorizontalPadding + AvatarSize.medium + tokens.spacingXs
+            // - Note: Fork change — rows with a leading avatar use `avatarLeadingPadding`.
+            let leadingPadding = utils.messageListConfig.messagePaddings.leading(showsLeadingAvatar: !isRightAligned)
+            return leadingPadding + AvatarSize.medium + tokens.spacingXs
         }
         return messageHorizontalPadding
     }

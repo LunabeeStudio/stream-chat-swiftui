@@ -97,6 +97,10 @@ Lets custom attachments render in **two independent slots** (before/after the re
     `contentWidth` then also subtracts `messagePaddings.horizontal` a second time (the row is padded on both
     sides and no spacer absorbs the opposite one), so fixed-width content such as link previews stays inside
     the row padding.
+- `MessageListConfig.swift` — `MessagePaddings.avatarLeadingPadding: CGFloat? = nil` + `leading(showsLeadingAvatar:)`:
+  leading padding of rows that show an avatar on their leading side (`nil` keeps `horizontal`). Used by
+  `MessageContainerView` (row `.padding(.leading)`), `MessageItemView.contentWidth` (no-spacer case) and
+  `ReactionsOverlayView.messageBubbleLeadingX`. The app sets it to `8` (`horizontal: 16`).
 - `MessageContainerView.swift`: `extraBottomPadding = 8`; HStack spacing tweaks;
   `deliveryStatusView` phantom-padding fix (only builds the read-indicator + date `HStack` when the
   date is shown; it keeps upstream's `MessageViewModel.isDeliveryStatusShown(for:in:)` condition);

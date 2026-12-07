@@ -28,10 +28,15 @@ struct MessageContainerView<Factory: ViewFactory>: View {
     // Fork additions re-ported from the v4 MessageContainerView.
     private let extraBottomPadding: CGFloat = 8
 
+    /// Whether the row shows an avatar on its leading side. - Note: Fork addition.
+    private var showsLeadingAvatar: Bool {
+        !messageViewModel.isRightAligned
+            && utils.messageListConfig.messageDisplayOptions.showAvatars(for: channel, incoming: true)
+    }
+
     var body: some View {
         HStack(alignment: .bottom, spacing: tokens.spacingXs) {
-            if !messageViewModel.isRightAligned
-                && utils.messageListConfig.messageDisplayOptions.showAvatars(for: channel, incoming: true) {
+            if showsLeadingAvatar {
                 avatarView
             }
 
@@ -106,7 +111,9 @@ struct MessageContainerView<Factory: ViewFactory>: View {
         }
         .frame(maxWidth: .infinity, alignment: messageViewModel.isRightAligned ? .trailing : .leading)
         .padding(.top, messageViewModel.topReactionsShown && !messageViewModel.annotationsShown ? messageListConfig.messageDisplayOptions.reactionsTopPadding(message) : 0)
-        .padding(.horizontal, messageListConfig.messagePaddings.horizontal)
+        // - Note: Fork change — the leading padding can differ when an avatar is shown (`avatarLeadingPadding`).
+        .padding(.leading, messageListConfig.messagePaddings.leading(showsLeadingAvatar: showsLeadingAvatar))
+        .padding(.trailing, messageListConfig.messagePaddings.horizontal)
         .padding(.bottom, extraBottomPadding)
         .padding(.bottom, showsAllInfo || messageViewModel.annotationsShown ? paddingValue : groupMessageInterItemSpacing)
         .padding(.top, isLast ? paddingValue : (messageViewModel.annotationsShown ? groupMessageInterItemSpacing : 0))

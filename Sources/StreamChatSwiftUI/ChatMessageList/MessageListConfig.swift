@@ -164,17 +164,28 @@ public final class MessagePaddings {
     public let quotedViewPadding: CGFloat
     public let singleBottom: CGFloat
     public let groupBottom: CGFloat
+    /// Leading padding of message rows that show an avatar on their leading side. `nil` uses `horizontal`.
+    /// - Note: Fork addition.
+    public let avatarLeadingPadding: CGFloat?
 
     public init(
         horizontal: CGFloat = 16,
         quotedViewPadding: CGFloat = 16,
         singleBottom: CGFloat = 8,
-        groupBottom: CGFloat = 4
+        groupBottom: CGFloat = 4,
+        avatarLeadingPadding: CGFloat? = nil
     ) {
         self.horizontal = horizontal
         self.quotedViewPadding = quotedViewPadding
         self.singleBottom = singleBottom
         self.groupBottom = groupBottom
+        self.avatarLeadingPadding = avatarLeadingPadding
+    }
+
+    /// Leading padding of a message row. - Note: Fork addition.
+    /// - Parameter showsLeadingAvatar: whether the row shows an avatar on its leading side.
+    public func leading(showsLeadingAvatar: Bool) -> CGFloat {
+        showsLeadingAvatar ? (avatarLeadingPadding ?? horizontal) : horizontal
     }
 }
 
