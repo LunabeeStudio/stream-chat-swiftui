@@ -92,10 +92,11 @@ Lets custom attachments render in **two independent slots** (before/after the re
 ## 5. Layout & padding
 
 - `MessageItemView.swift`:
-  - `extraTrailingPadding = 8` — subtracted from `contentWidth` and applied as `.padding(.trailing, 8)`
-    on the message row (bubbles don't sit flush against the trailing edge).
   - `hasHorizontalSpacer: Bool = true` — when `false`, `spacerWidth` returns `0` so the message can
     use the full width. Set per message via a custom `makeMessageItemView`.
+    `contentWidth` then also subtracts `messagePaddings.horizontal` a second time (the row is padded on both
+    sides and no spacer absorbs the opposite one), so fixed-width content such as link previews stays inside
+    the row padding.
 - `MessageContainerView.swift`: `extraBottomPadding = 8`; HStack spacing tweaks;
   `deliveryStatusView` phantom-padding fix (only builds the read-indicator + date `HStack` when the
   date is shown; it keeps upstream's `MessageViewModel.isDeliveryStatusShown(for:in:)` condition);
@@ -155,9 +156,8 @@ Commit `0bccab8b`. Reproduces the composer the app had before the v5 redesign.
 
 - `ChatComposer/MessageComposerView.swift`:
   - Leading `HStack` spacing `spacingXs` → `spacingXxs`.
-  - Composer outer padding: top `spacingMd` → `spacingXs`, horizontal `spacingMd` → `spacingXxs`.
-  - Send button gets `.padding(.horizontal, tokens.spacingXxs)`: doubles the gap to the input and to the screen
-    edge without widening the input pill.
+  - Composer outer padding: top `spacingMd` → `spacingXs`, horizontal `spacingMd` → `spacingSm` (with the 4pt
+    `HStack` spacing, the input pill sits 16pt from the screen edge).
   - `composerDivider`: height `1` → `0.8`, color `borderCoreDefault` → `borderCoreSubtle`.
   - `ComposerInputView`: removed `.padding(.vertical, tokens.spacingXxs)` after `.frame(height: textFieldHeight)`,
     so the pill is not taller than its frame height.

@@ -149,9 +149,6 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
                         onTap: { viewModel.sendMessage() }
                     )
                 )
-                // Fork change — extra horizontal margin around the send button (doubles the gap to the
-                // input on its left and to the screen edge on its right) without touching the pill's own margins.
-                .padding(.horizontal, tokens.spacingXxs)
                 .alert(isPresented: $viewModel.errorShown) {
                     Alert.defaultErrorAlert
                 }
@@ -161,7 +158,9 @@ public struct MessageComposerView<Factory: ViewFactory>: View, KeyboardReadable 
             }
             .animation(.composerVoiceRecordingSpring, value: viewModel.recordingState.showsComposer)
             .padding(.top, tokens.spacingXs)
-            .padding(.horizontal, tokens.spacingXxs)
+            // - Note: Fork change — 12 + the HStack spacing (4) next to the leading/trailing slots puts the input pill
+            //   (or the send button, which has its own 4pt padding) 16pt from the screen edge.
+            .padding(.horizontal, tokens.spacingSm)
             .overlay(
                 ZStack {
                     if showsRecordingOverlay {

@@ -34,10 +34,6 @@ public struct MessageItemView<Factory: ViewFactory>: View {
     @Binding var quotedMessage: ChatMessage?
     let onLongPress: (MessageDisplayInfo) -> Void
 
-    /// - Note: Fork addition. Extra trailing padding applied to every message row (and subtracted
-    ///   from the content width) so bubbles don't sit flush against the trailing edge.
-    private let extraTrailingPadding: CGFloat = 8
-
     @State private var frame: CGRect = .zero
     @State private var computeFrame = false
 
@@ -158,10 +154,16 @@ public struct MessageItemView<Factory: ViewFactory>: View {
         }
         let minimumWidth: CGFloat = 240
         var padding = messageListConfig.messagePaddings.horizontal
+        // - Note: Fork change — the row is padded on both sides; upstream relies on `spacerWidth` to absorb the
+        //   opposite side. Without the spacer (`hasHorizontalSpacer == false`), subtract it here, or fixed-width
+        //   content (e.g. link previews) overflows the row padding.
+        if !hasHorizontalSpacer {
+            padding += messageListConfig.messagePaddings.horizontal
+        }
         if utils.messageListConfig.messageDisplayOptions.showAvatars(for: channel, incoming: !messageViewModel.isRightAligned) {
             padding += AvatarSize.medium + tokens.spacingXs
         }
-        let available = (width ?? 0) - spacerWidth - padding - extraTrailingPadding
+        let available = (width ?? 0) - spacerWidth - padding
         return max(minimumWidth, available)
     }
 
