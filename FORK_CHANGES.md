@@ -243,6 +243,58 @@ centered on the text input when it grows to several lines. Amata puts its speech
   when `sendInChannelShown` (threads).
 - The app sets `ComposerConfig(..., inputTrailingViewAlignment: .center)`.
 
+## 14. Voice recording — optional stop button
+
+Lets the app hide the stop button of a locked voice recording. Stop (`previewRecording()`) only keeps the recording in
+the recording bar for a listen before confirming, while confirm already adds it to the composer, unsent: Amata drops it.
+
+- `ChatComposer/ComposerConfig.swift`: new `isVoiceRecordingStopButtonEnabled: Bool` property and `init` parameter
+  (last, default `true`, so callers and upstream behaviour are unchanged).
+- `ChatComposer/Attachments/VoiceRecording/ComposerVoiceRecordingInputView.swift` — `recordingControls`: the stop button
+  and its trailing `Spacer` are only added when the flag is `true`, so the trash and confirm buttons stay on each side.
+- The app sets `ComposerConfig(..., isVoiceRecordingStopButtonEnabled: false)`.
+
+## 15. Voice recording gesture — release fixes (upstream bugs)
+
+Hold-to-record bugs, the first three in `ChatComposer/Attachments/VoiceRecording/VoiceRecordingGestureOverlay.swift`:
+
+- **Release between 0.7 s and 1 s left the hold layout on screen.** The recording starts 0.7 s after the press, but
+  `onEnded` treated any release within 1 s as a short tap (tip snackbar + early `return`), so neither
+  `onRecordingReleased` nor `onRecordingCancelled` ran: the state stayed `.recording` with no finger down ("slide to
+  cancel" + lock shown). The short-tap branch now also requires `!recordingState.isRecording`.
+- **A previous press could start the recording.** The 0.7 s `asyncAfter` was never cancelled and only checked
+  `longPressed`, so tap, release, and press again within 0.7 s started recording early, from the first press's timer.
+  A `pressID: UUID?` `@State` is set on press, cleared on release, and the delayed start checks it.
+
+- **Gesture cancelled after sliding out of the button left the recording on screen.** A cancelled `DragGesture`
+  (touch taken by another gesture or the system) doesn't call `onEnded`, so `longPressed` stayed `true`: the 0.7 s
+  timer still started the recording, and no release ever came. An `isPressing` `@GestureState` (reset on cancel too)
+  now gates the timer, and its reset calls `handleGestureEnd()` (upstream `onEnded` body, moved, guarded by
+  `longPressed` so it runs once per press).
+- **Release while the recorder was still starting left the hold layout on screen (and kept recording).**
+  `StreamAudioRecorder.beginRecording` is asynchronous (audio session activation, record permission, `prepareToRecord`
+  on `AudioSessionQueue`, then `record()` on main). A `stopRecording()` in that window stops nothing and no finish
+  callback comes, then the recorder starts with no finger down. `ChatComposer/MessageComposerViewModel.swift`: new
+  `isRecorderStarting` and `isStopPendingOnRecorderStart`. `ChatComposer/MessageComposerViewModel+Recording.swift`:
+  - `startRecording()` sets `isRecorderStarting`; its completion clears it and, if a stop came in meanwhile, resets
+    `audioRecordingInfo` to `.initial` and calls `stopRecording()` again.
+  - `stopRecording()` only sets `isStopPendingOnRecorderStart` while the recorder is starting (stopping it then would
+    deactivate the audio session in the middle of its start).
+  - Only one start in flight: `startRecording()` while `isRecorderStarting` doesn't start the recorder again, it reuses
+    the running start by dropping its pending stop. Before, press, release, press again started the recorder twice:
+    the first start's completion cleared the flags of the second, which then recorded with no finger down.
+  - `audioRecorder(_:didFinishRecordingAtURL:)`: the early return for an empty recording (`audioRecordingInfo ==
+    .initial`) now also resets `recordingState` to `.initial` (upstream left it at `.recording`), unless a new
+    recording is starting.
+  - `audioRecorder(_:didFailWithError:)` clears both flags.
+
+- **Snack bar never dismissed** (e.g. "Hold to record. Release to save." shown again right after it went away).
+  `CommonViews/SnackBarView.swift` — `View.snackBar(text:duration:bottomOffset:)`: the timer only started in
+  `SnackBarView.onAppear`, so a snack bar kept on screen without appearing again had none. The modifier now drives the
+  dismissal with `.task(id: text.wrappedValue)` on the host view, and passes no `onDismiss` to `SnackBarView`.
+
+Upstream has the same code: drop this section if a later upstream release fixes it.
+
 ## Demo & tests
 
 - `DemoAppSwiftUI/`: `CustomAttachment`, `CustomComposerAttachmentView`, `ViewFactoryExamples`,
@@ -261,7 +313,9 @@ centered on the text input when it grows to several lines. Amata puts its speech
 5. **`MarkdownParser` copy** — no merge conflict, but it silently drifts from StreamChat's version (see §11).
 6. **Composer look** (`MessageComposerView`, `RegularInputViewModifier`, placeholder string), composer height
    animation, list ↔ composer spacing (§12: `MessageListView`, floating slot measurement) and input trailing view
-   alignment (§13: `ComposerConfig`, `ComposerInputView.inputView`) — small, local edits.
+   alignment (§13: `ComposerConfig`, `ComposerInputView.inputView`), optional voice recording stop button (§14:
+   `ComposerConfig`, `ComposerVoiceRecordingInputView.recordingControls`) and voice recording gesture release fixes
+   (§15: `VoiceRecordingGestureOverlay`, `MessageComposerViewModel` recording, `View.snackBar`) — small, local edits.
 7. Platform availability (iOS 16 minimum, many small edits across ~25 files — keep the fork side), composer
    alignment, misc — usually trivial.
 

@@ -184,6 +184,15 @@ import SwiftUI
     /// Set by `sendRecording()` and cleared once the send fires or an error occurs.
     var shouldSendOnRecordingFinish = false
 
+    /// `true` from `startRecording()` until the recorder actually records. The recorder starts asynchronously (audio
+    /// session, permission, `prepareToRecord`), so a stop in that window doesn't stop anything.
+    /// - Note: Fork change — see `FORK_CHANGES.md`.
+    var isRecorderStarting = false
+
+    /// A stop requested while the recorder was starting, applied as soon as it records.
+    /// - Note: Fork change — see `FORK_CHANGES.md`.
+    var isStopPendingOnRecorderStart = false
+
     /// The asset URL the shared audio player is currently pointing at, if any.
     /// Updated through `AudioPlayingDelegate` so the composer can decide whether
     /// it owns the currently loaded asset (see `stopPreviewPlaybackIfNeeded`).

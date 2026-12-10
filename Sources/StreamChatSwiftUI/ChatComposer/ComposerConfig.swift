@@ -32,6 +32,10 @@ public final class ComposerConfig {
     /// text input whatever its number of lines, without bottom padding.
     public var inputTrailingViewAlignment: VerticalAlignment
 
+    /// Whether the stop button is shown between the trash and confirm buttons of a locked voice recording.
+    /// When disabled, a locked recording can only be discarded or confirmed: it can't be stopped to listen to it first.
+    public var isVoiceRecordingStopButtonEnabled: Bool
+
     public init(
         isVoiceRecordingEnabled: Bool = true,
         isVoiceRecordingAutoSendEnabled: Bool = false,
@@ -44,7 +48,8 @@ public final class ComposerConfig {
         adjustMessageOnSend: @escaping (String) -> (String) = { $0 },
         adjustMessageOnRead: @escaping (String) -> (String) = { $0 },
         maxAttachmentSize: Int64 = 100 * 1024 * 1024,
-        inputTrailingViewAlignment: VerticalAlignment = .bottom
+        inputTrailingViewAlignment: VerticalAlignment = .bottom,
+        isVoiceRecordingStopButtonEnabled: Bool = true
     ) {
         self.inputViewMinHeight = inputViewMinHeight
         self.inputViewMaxHeight = inputViewMaxHeight
@@ -58,6 +63,7 @@ public final class ComposerConfig {
         self.isVoiceRecordingAutoSendEnabled = isVoiceRecordingAutoSendEnabled
         self.maxAttachmentSize = maxAttachmentSize
         self.inputTrailingViewAlignment = inputTrailingViewAlignment
+        self.isVoiceRecordingStopButtonEnabled = isVoiceRecordingStopButtonEnabled
     }
 }
 

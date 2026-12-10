@@ -191,10 +191,12 @@ struct ComposerVoiceRecordingInputView<Factory: ViewFactory>: View {
 
             Spacer()
 
-            stopControlButton
-                .opacity(recordingState == .locked ? 1 : 0)
+            if utils.composerConfig.isVoiceRecordingStopButtonEnabled {
+                stopControlButton
+                    .opacity(recordingState == .locked ? 1 : 0)
 
-            Spacer()
+                Spacer()
+            }
 
             factory.makeConfirmEditButton(
                 options: ConfirmEditButtonOptions(

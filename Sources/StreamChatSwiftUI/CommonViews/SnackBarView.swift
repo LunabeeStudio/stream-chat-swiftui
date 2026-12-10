@@ -73,16 +73,25 @@ extension View {
         overlay(
             Group {
                 if let value = text.wrappedValue {
-                    SnackBarView(text: value, duration: duration) {
-                        withAnimation {
-                            text.wrappedValue = nil
-                        }
-                    }
+                    // - Note: Fork change — no `onDismiss`: the dismissal is driven by the `task` below.
+                    SnackBarView(text: value, duration: duration)
                 }
             }
             .animation(.easeInOut, value: text.wrappedValue)
             .offset(y: -bottomOffset),
             alignment: .bottom
         )
+        // - Note: Fork change — the dismissal was only scheduled in `SnackBarView.onAppear`. When the text was set again
+        //   while the snack bar was being removed, the view was kept without appearing again: no timer, so it never
+        //   went away. Keyed on the text, on this always-present view, every shown text gets its own timer, and a
+        //   timer is cancelled when the text changes.
+        .task(id: text.wrappedValue) {
+            guard text.wrappedValue != nil else { return }
+            try? await Task.sleep(nanoseconds: UInt64(duration * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            withAnimation {
+                text.wrappedValue = nil
+            }
+        }
     }
 }

@@ -25,6 +25,13 @@ public struct VoiceRecordingGestureOverlay: View {
 
     @State private var longPressed = false
     @State private var longPressStarted: Date?
+    /// Identifies the current press, so the delayed recording start of an earlier press can't start a recording.
+    /// - Note: Fork change — see `FORK_CHANGES.md`.
+    @State private var pressID: UUID?
+    /// `true` while the drag gesture is active. Unlike `onEnded`, it is also reset when the gesture is cancelled (e.g.
+    /// the touch is taken by another gesture or the system after sliding out of the button).
+    /// - Note: Fork change — see `FORK_CHANGES.md`.
+    @GestureState private var isPressing = false
     
     public init(
         recordingState: Binding<VoiceRecordingState>,
@@ -54,14 +61,19 @@ public struct VoiceRecordingGestureOverlay: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             .gesture(
                 DragGesture(minimumDistance: 0)
+                    .updating($isPressing) { _, isPressing, _ in
+                        isPressing = true
+                    }
                     .onChanged { value in
                         let translation = normalizedTranslation(for: value.translation)
                         if !longPressed {
+                            let currentPressID = UUID()
+                            pressID = currentPressID
                             longPressStarted = Date()
                             longPressed = true
                             triggerHapticFeedback(style: .medium)
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-                                if longPressed {
+                                if longPressed, isPressing, pressID == currentPressID {
                                     recordingState = .recording
                                     gestureLocation = translation
                                     onRecordingStarted()
@@ -72,28 +84,47 @@ public struct VoiceRecordingGestureOverlay: View {
                         }
                     }
                     .onEnded { _ in
-                        longPressed = false
-                        if let longPressStarted, Date().timeIntervalSince(longPressStarted) <= 1 {
-                            onShortTapDetected()
-                            self.longPressStarted = nil
-                            return
-                        }
-                        if recordingState.isRecording {
-                            if gestureLocation.x < VoiceRecordingConstants.cancelMinDistance {
-                                withAnimation(.composerVoiceRecordingSpring) {
-                                    onRecordingCancelled()
-                                }
-                            } else {
-                                withAnimation(.composerVoiceRecordingSpring) {
-                                    onRecordingReleased()
-                                }
-                            }
-                            gestureLocation = .zero
-                        } else if recordingState != .locked {
-                            onGestureCompleted()
-                        }
+                        handleGestureEnd()
                     }
             )
+            // - Note: Fork change — a cancelled gesture doesn't call `onEnded`: without this, the recording started by
+            //   the 0.7 s timer (or already running) stayed on screen with no finger down.
+            .onChange(of: isPressing) { isPressing in
+                guard !isPressing else { return }
+                handleGestureEnd()
+            }
+    }
+
+    /// Handles the end of the press: from `onEnded`, or from the `isPressing` reset when the gesture is cancelled.
+    /// Runs once per press, whichever comes first.
+    /// - Note: Fork change — upstream code of `onEnded`, moved here.
+    private func handleGestureEnd() {
+        guard longPressed else { return }
+        longPressed = false
+        pressID = nil
+        // - Note: Fork change — the recording starts after 0.7 s, so a release between 0.7 s and 1 s
+        //   is not a short tap: it must release the recording, or the hold layout stays on screen.
+        if !recordingState.isRecording,
+           let longPressStarted,
+           Date().timeIntervalSince(longPressStarted) <= 1 {
+            onShortTapDetected()
+            self.longPressStarted = nil
+            return
+        }
+        if recordingState.isRecording {
+            if gestureLocation.x < VoiceRecordingConstants.cancelMinDistance {
+                withAnimation(.composerVoiceRecordingSpring) {
+                    onRecordingCancelled()
+                }
+            } else {
+                withAnimation(.composerVoiceRecordingSpring) {
+                    onRecordingReleased()
+                }
+            }
+            gestureLocation = .zero
+        } else if recordingState != .locked {
+            onGestureCompleted()
+        }
     }
 
     /// Returns the drag translation normalized so that the X axis always points

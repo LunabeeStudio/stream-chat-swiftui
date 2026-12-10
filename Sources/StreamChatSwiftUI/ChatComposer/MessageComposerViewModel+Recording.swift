@@ -47,6 +47,13 @@ extension MessageComposerViewModel: AudioRecordingDelegate {
     ) {
         if audioRecordingInfo == .initial {
             shouldSendOnRecordingFinish = false
+            // - Note: Fork change — a recording stopped before any update (released right after it started) left
+            //   `recordingState` at `.recording`, so the hold layout stayed on screen. Skipped while a new recording
+            //   is starting, so a late callback doesn't reset it.
+            if !isRecorderStarting {
+                recordingState = .initial
+                recordingGestureLocation = .zero
+            }
             return
         }
         audioAnalysisFactory?.waveformVisualisation(
@@ -91,6 +98,8 @@ extension MessageComposerViewModel: AudioRecordingDelegate {
     ) {
         log.error(error)
         shouldSendOnRecordingFinish = false
+        isRecorderStarting = false
+        isStopPendingOnRecorderStart = false
         let wasRecording = recordingState != .initial
         recordingState = .initial
         audioRecordingInfo = .initial
@@ -112,14 +121,40 @@ extension MessageComposerViewModel {
     /// Begins capturing audio from the microphone.
     public func startRecording() {
         utils.audioSessionFeedbackGenerator.feedbackForBeginRecording()
-        audioRecorder.beginRecording {
+        // - Note: Fork change — a stop requested before the recorder records is applied once it does. Only one start is
+        //   in flight: pressing again while the previous start (already released) is still running reuses it, by
+        //   dropping its pending stop. Starting the recorder twice let the first start's completion clear the flags
+        //   of the second, so the second recorder started with no finger down.
+        guard !isRecorderStarting else {
+            isStopPendingOnRecorderStart = false
+            return
+        }
+        isRecorderStarting = true
+        isStopPendingOnRecorderStart = false
+        audioRecorder.beginRecording { [weak self] in
             log.debug("started recording")
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isRecorderStarting = false
+                if self.isStopPendingOnRecorderStart {
+                    self.isStopPendingOnRecorderStart = false
+                    // Nothing worth keeping was recorded: `.initial` makes the finish callback drop it and reset the state.
+                    self.audioRecordingInfo = .initial
+                    self.stopRecording()
+                }
+            }
         }
     }
 
     /// Stops the audio recorder. The recording enters the locked or stopped
     /// state depending on the current gesture flow.
     public func stopRecording() {
+        // - Note: Fork change — see `isRecorderStarting`. The recorder isn't stopped now: that would deactivate the audio
+        //   session in the middle of its start.
+        if isRecorderStarting {
+            isStopPendingOnRecorderStart = true
+            return
+        }
         utils.audioSessionFeedbackGenerator.feedbackForStopRecording()
         audioRecorder.stopRecording()
     }
