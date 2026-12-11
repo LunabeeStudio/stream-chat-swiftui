@@ -2,6 +2,7 @@
 // Copyright © 2026 Stream.io Inc. All rights reserved.
 //
 
+import AVFoundation
 import StreamChat
 import SwiftUI
 
@@ -103,9 +104,27 @@ extension MessageComposerViewModel: AudioRecordingDelegate {
         let wasRecording = recordingState != .initial
         recordingState = .initial
         audioRecordingInfo = .initial
-        if wasRecording {
+        // - Note: Fork change — a denied microphone raises `isRecordPermissionDenied` instead of the generic snack bar.
+        if isMicrophoneAccessDenied {
+            isRecordPermissionDenied = true
+        } else if wasRecording {
             snackBarText = L10n.Composer.Recording.recordingStopped
         }
+    }
+
+    /// Whether the user denied microphone access. The recorder reports it as a plain `AudioRecorderError`, which can't
+    /// be told apart from other failures, so the permission is read again here.
+    /// - Note: Fork change — see `FORK_CHANGES.md`.
+    private var isMicrophoneAccessDenied: Bool {
+        #if os(iOS)
+        if #available(iOS 17.0, *) {
+            return AVAudioApplication.shared.recordPermission == .denied
+        } else {
+            return AVAudioSession.sharedInstance().recordPermission == .denied
+        }
+        #else
+        return false
+        #endif
     }
 }
 

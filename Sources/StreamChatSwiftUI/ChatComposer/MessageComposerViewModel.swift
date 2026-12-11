@@ -171,6 +171,9 @@ import SwiftUI
     
     @Published public var audioRecordingInfo = AudioRecordingInfo.initial
     @Published public var snackBarText: String?
+    /// `true` when a recording failed because microphone access is denied, so the app can explain how to allow it.
+    /// - Note: Fork change — see `FORK_CHANGES.md`.
+    @Published public var isRecordPermissionDenied = false
     @Published public private(set) var isSendingMessage = false
 
     public let channelController: ChatChannelController

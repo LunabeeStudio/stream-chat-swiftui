@@ -295,6 +295,17 @@ Hold-to-record bugs, the first three in `ChatComposer/Attachments/VoiceRecording
 
 Upstream has the same code: drop this section if a later upstream release fixes it.
 
+## 16. Voice recording — microphone permission denied
+
+Upstream only shows the generic "Recording stopped" snack bar when microphone access is denied, on every hold, with no
+way to reach Settings. The fork exposes the case so the app can show its own alert.
+
+- `ChatComposer/MessageComposerViewModel.swift`: new `@Published public var isRecordPermissionDenied = false`.
+- `ChatComposer/MessageComposerViewModel+Recording.swift` — `didFailWithError`: when the microphone permission is
+  denied (read again through the private `isMicrophoneAccessDenied`, since `AudioRecorderError.noRecordPermission()`
+  can't be told apart from other recorder errors), sets the flag instead of the snack bar. Adds `import AVFoundation`.
+- The app presents the alert (Open settings / Cancel) from `CustomTrailingComposerView`, bound to the flag.
+
 ## Demo & tests
 
 - `DemoAppSwiftUI/`: `CustomAttachment`, `CustomComposerAttachmentView`, `ViewFactoryExamples`,
@@ -315,7 +326,8 @@ Upstream has the same code: drop this section if a later upstream release fixes 
    animation, list ↔ composer spacing (§12: `MessageListView`, floating slot measurement) and input trailing view
    alignment (§13: `ComposerConfig`, `ComposerInputView.inputView`), optional voice recording stop button (§14:
    `ComposerConfig`, `ComposerVoiceRecordingInputView.recordingControls`) and voice recording gesture release fixes
-   (§15: `VoiceRecordingGestureOverlay`, `MessageComposerViewModel` recording, `View.snackBar`) — small, local edits.
+   (§15: `VoiceRecordingGestureOverlay`, `MessageComposerViewModel` recording, `View.snackBar`) and denied microphone
+   flag (§16: `MessageComposerViewModel` recording) — small, local edits.
 7. Platform availability (iOS 16 minimum, many small edits across ~25 files — keep the fork side), composer
    alignment, misc — usually trivial.
 
